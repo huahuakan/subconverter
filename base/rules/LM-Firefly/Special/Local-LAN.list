@@ -5,6 +5,7 @@ DOMAIN-SUFFIX,ip6-loopback
 DOMAIN-SUFFIX,lens.l.google.com
 DOMAIN-SUFFIX,n.n.srv.nintendo.net
 DOMAIN-SUFFIX,stun.l.google.com
+DOMAIN-SUFFIX,stun.services.mozilla.com
 DOMAIN-SUFFIX,xnotify.xboxlive.com
 ## >> special-use-domain-names
 DOMAIN-SUFFIX,lan

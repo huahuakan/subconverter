@@ -7,12 +7,7 @@ proxy-providers:
   HK:
     type: http
     path: proxy-providers/HK.yaml
-    url:
-      {
-        {
-          getLink("/sub?target=clash&list=true&include=HK&url=https%3A%2F%2Fexample.com%2Fsubscription"),
-        },
-      }
+    url: {{ getLink("/sub?target=clash&list=true&include=HK&url=https%3A%2F%2Fexample.com%2Fsubscription") }}
     interval: 86400
     health-check:
       enable: true

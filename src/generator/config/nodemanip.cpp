@@ -9,6 +9,7 @@
 #include "parser/infoparser.h"
 #include "parser/subparser.h"
 #include "script/script_quickjs.h"
+#include "utils/age_decrypt.h"
 #include "utils/file_extra.h"
 #include "utils/logger.h"
 #include "utils/map_extra.h"
@@ -41,6 +42,7 @@ int addNodes(std::string link, std::vector<Proxy> &allNodes, int groupID, parse_
     RegexMatchConfigs &time_rules = *parse_set.time_rules;
     string_icase_map *request_headers = parse_set.request_header;
     bool &authorized = parse_set.authorized;
+    string_icase_map custom_headers;
 
     ConfType linkType = ConfType::Unknow;
     std::vector<Proxy> nodes;
@@ -142,7 +144,11 @@ int addNodes(std::string link, std::vector<Proxy> &allNodes, int groupID, parse_
         writeLog(LOG_TYPE_INFO, "Downloading subscription data...");
         if(startsWith(link, "surge:///install-config")) //surge config link
             link = urlDecode(getUrlArg(link, "url"));
-        strSub = webGet(link, proxy, global.cacheSubscription, &extra_headers, request_headers);
+        if(request_headers)
+            custom_headers = *request_headers;
+        if(parse_set.custom_user_agent && !parse_set.custom_user_agent->empty())
+            custom_headers["User-Agent"] = *parse_set.custom_user_agent;
+        strSub = webGet(link, proxy, global.cacheSubscription, &extra_headers, &custom_headers);
         /*
         if(strSub.size() == 0)
         {
@@ -157,6 +163,16 @@ int addNodes(std::string link, std::vector<Proxy> &allNodes, int groupID, parse_
                 writeLog(LOG_TYPE_WARN, "No system proxy is set. Skipping.");
         }
         */
+        // Try age decryption if age-secret-key is provided
+        if(!strSub.empty() && parse_set.age_secret_key && !parse_set.age_secret_key->empty())
+        {
+            std::string ageError;
+            std::string decrypted = ageDecrypt(strSub, *parse_set.age_secret_key, &ageError);
+            if(!decrypted.empty())
+                strSub = decrypted;
+            else if(!ageError.empty())
+                writeLog(0, "age decrypt: " + ageError, LOG_LEVEL_WARNING);
+        }
         if(!strSub.empty())
         {
             writeLog(LOG_TYPE_INFO, "Parsing subscription data...");
@@ -232,22 +248,21 @@ int addNodes(std::string link, std::vector<Proxy> &allNodes, int groupID, parse_
 
 bool chkIgnore(const Proxy &node, string_array &exclude_remarks, string_array &include_remarks)
 {
-    bool excluded = false, included = false;
+    bool included;
     //std::string remarks = UTF8ToACP(node.remarks);
     //std::string remarks = node.remarks;
     //writeLog(LOG_TYPE_INFO, "Comparing exclude remarks...");
-    excluded = std::any_of(exclude_remarks.cbegin(), exclude_remarks.cend(), [&node](const auto &x)
+    bool excluded = std::any_of(exclude_remarks.cbegin(), exclude_remarks.cend(), [&node](const auto &x)
     {
         std::string real_rule;
-        if(applyMatcher(x, real_rule, node))
+        if (applyMatcher(x, real_rule, node))
         {
-            if(real_rule.empty()) return true;
+            if (real_rule.empty()) return true;
             return regFind(node.Remark, real_rule);
         }
-        else
-            return false;
+        return false;
     });
-    if(include_remarks.size() != 0)
+    if(!include_remarks.empty())
     {
         //writeLog(LOG_TYPE_INFO, "Comparing include remarks...");
         included = std::any_of(include_remarks.cbegin(), include_remarks.cend(), [&node](const auto &x)
@@ -258,8 +273,7 @@ bool chkIgnore(const Proxy &node, string_array &exclude_remarks, string_array &i
                 if(real_rule.empty()) return true;
                 return regFind(node.Remark, real_rule);
             }
-            else
-                return false;
+            return false;
         });
     }
     else
@@ -273,7 +287,7 @@ bool chkIgnore(const Proxy &node, string_array &exclude_remarks, string_array &i
 void filterNodes(std::vector<Proxy> &nodes, string_array &exclude_remarks, string_array &include_remarks, int groupID)
 {
     int node_index = 0;
-    std::vector<Proxy>::iterator iter = nodes.begin();
+    auto iter = nodes.begin();
     while(iter != nodes.end())
     {
         if(chkIgnore(*iter, exclude_remarks, include_remarks))
@@ -402,7 +416,7 @@ void nodeRename(Proxy &node, const RegexMatchConfigs &rename_array, extra_settin
             }, global.scriptCleanContext);
             continue;
         }
-        if(applyMatcher(x.Match, real_rule, node) && real_rule.size())
+        if(applyMatcher(x.Match, real_rule, node) && real_rule.size() && regFind(remark, real_rule))
             remark = regReplace(remark, real_rule, x.Replace);
     }
     if(remark.empty())
@@ -426,9 +440,12 @@ std::string removeEmoji(const std::string &orig_remark)
     return remark;
 }
 
-std::string addEmoji(const Proxy &node, const RegexMatchConfigs &emoji_array, extra_settings &ext)
+std::string addEmoji(const Proxy &node, const RegexMatchConfigs &emoji_array, extra_settings &ext, const std::string &original_remark)
 {
     std::string real_rule, ret;
+    Proxy origNode = node;
+    origNode.Remark = original_remark;
+    const bool same_remark = node.Remark == original_remark;
 
     for(const RegexMatchConfig &x : emoji_array)
     {
@@ -444,9 +461,19 @@ std::string addEmoji(const Proxy &node, const RegexMatchConfigs &emoji_array, ex
                 {
                     ctx.eval(script);
                     auto getEmoji = (std::function<std::string(const Proxy&)>) ctx.eval("getEmoji");
-                    ret = getEmoji(node);
+                    ret = getEmoji(origNode);
+                    if(ret.empty())
+                        ret = getEmoji(node);
                     if(!ret.empty())
-                        result = ret + " " + node.Remark;
+                    {
+                        std::string trimmed = trim(node.Remark);
+                        if(trimmed != removeEmoji(trimmed))
+                            result = node.Remark;
+                        else if(startsWith(trimmed, ret) || startsWith(trimmed, ret + " "))
+                            result = node.Remark;
+                        else
+                            result = ret + " " + node.Remark;
+                    }
                 }
                 catch (qjs::exception)
                 {
@@ -459,8 +486,21 @@ std::string addEmoji(const Proxy &node, const RegexMatchConfigs &emoji_array, ex
         }
         if(x.Replace.empty())
             continue;
-        if(applyMatcher(x.Match, real_rule, node) && real_rule.size() && regFind(node.Remark, real_rule))
+        // applyMatcher never looks at Remark, so the original check against origNode would return the same result as this one for the same rule.
+        if(!applyMatcher(x.Match, real_rule, node) || real_rule.empty())
+            continue;
+        bool matched = regFind(original_remark, real_rule);
+        if(!matched && !same_remark)
+            matched = regFind(node.Remark, real_rule);
+        if(matched)
+        {
+            std::string trimmed = trim(node.Remark);
+            if(trimmed != removeEmoji(trimmed))
+                return node.Remark;
+            if(startsWith(trimmed, x.Replace) || startsWith(trimmed, x.Replace + " "))
+                return node.Remark;
             return x.Replace + " " + node.Remark;
+        }
     }
     return node.Remark;
 }
@@ -469,13 +509,26 @@ void preprocessNodes(std::vector<Proxy> &nodes, extra_settings &ext)
 {
     std::for_each(nodes.begin(), nodes.end(), [&ext](Proxy &x)
     {
+        std::string original_remark = x.Remark;
         if(ext.remove_emoji)
             x.Remark = trim(removeEmoji(x.Remark));
 
         nodeRename(x, ext.rename_array, ext);
 
         if(ext.add_emoji)
-            x.Remark = addEmoji(x, ext.emoji_array, ext);
+        {
+            std::string added = addEmoji(x, ext.emoji_array, ext, original_remark);
+            if(added != x.Remark)
+            {
+                if(added.size() >= x.Remark.size() && added.compare(added.size() - x.Remark.size(), x.Remark.size(), x.Remark) == 0)
+                {
+                    std::string prefix = added.substr(0, added.size() - x.Remark.size());
+                    x.Remark = prefix + x.Remark;
+                }
+                else
+                    x.Remark = added;
+            }
+        }
     });
 
     if(ext.sort_flag)

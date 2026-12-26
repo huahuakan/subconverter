@@ -10,7 +10,8 @@ DOMAIN-SUFFIX,tvbeventpower.com.hk
 DOMAIN-SUFFIX,tvbusa.com
 DOMAIN-SUFFIX,tvbweekly.com
 DOMAIN-SUFFIX,tvmedia.net.au
-## >> encoreTVB
+DOMAIN-SUFFIX,neigbuy.com
+## >> EncoreTVB
 USER-AGENT,encoreTVB*
 DOMAIN-SUFFIX,encoretvb.com
 DOMAIN-SUFFIX,content.jwplatform.com

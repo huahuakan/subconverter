@@ -2,6 +2,7 @@
 PROCESS-NAME,com.xiaomi.mibrain.speech
 PROCESS-NAME,小米云服务.exe
 ## > 小米
+DOMAIN-SUFFIX,addatachain.cn
 DOMAIN-SUFFIX,aleenote.cn
 DOMAIN-SUFFIX,aleenote.com
 DOMAIN-SUFFIX,alibiji.cn
@@ -16,6 +17,7 @@ DOMAIN-SUFFIX,mgslb.cn
 DOMAIN-SUFFIX,mgslb.com
 DOMAIN-SUFFIX,mgslb.net
 DOMAIN-SUFFIX,mgslb.org
+DOMAIN-SUFFIX,mi-dun.com
 DOMAIN-SUFFIX,mi.中国
 DOMAIN-SUFFIX,mi.cn
 DOMAIN-SUFFIX,mi.com
@@ -24,9 +26,18 @@ DOMAIN-SUFFIX,micoce.com.cn
 DOMAIN-SUFFIX,mifile.cn
 DOMAIN-SUFFIX,mij.cc
 DOMAIN-SUFFIX,mijia.tech
+DOMAIN-SUFFIX,mijiayoupin.com
 DOMAIN-SUFFIX,miot-spec.org
 DOMAIN-SUFFIX,mipush.com
+DOMAIN-SUFFIX,misrm.cn
+DOMAIN-SUFFIX,misrm.com
+DOMAIN-SUFFIX,misrm.com.cn
+DOMAIN-SUFFIX,misrm.net
 DOMAIN-SUFFIX,miyun.com
+DOMAIN-SUFFIX,openvela.com
+DOMAIN-SUFFIX,qinghedaxue.com
+DOMAIN-SUFFIX,sodajs.org
+DOMAIN-SUFFIX,xiaomimimo.com
 DOMAIN-SUFFIX,xiaomimobile.com
 DOMAIN-SUFFIX,xiaomiprint.com
 DOMAIN-SUFFIX,xiaomisa.cn
@@ -35,6 +46,10 @@ DOMAIN-SUFFIX,xiaomisa.net
 DOMAIN-SUFFIX,xiaomisa.org
 DOMAIN-SUFFIX,zhutidasai.com
 DOMAIN-SUFFIX,小米科技有限责任公司.中国
+DOMAIN-SUFFIX,mi-fds.com
+DOMAIN-SUFFIX,miaibox.com
+DOMAIN-SUFFIX,tjqonline.cn
+DOMAIN-SUFFIX,zmifi.com
 ## >> MIUI米柚
 DOMAIN-SUFFIX,miui.cn
 DOMAIN-SUFFIX,miui.com
@@ -55,6 +70,7 @@ DOMAIN-SUFFIX,duokanbox.com
 ## >> 小米路由器
 DOMAIN-SUFFIX,miwifi.com
 ## >> 小米汽车
+DOMAIN-SUFFIX,xiaomiauto.com
 DOMAIN-SUFFIX,xiaomiev.com
 ## >> 小米生态云
 DOMAIN-SUFFIX,mi-ae.cn
@@ -162,4 +178,13 @@ IP-CIDR,58.220.58.152/32,no-resolve
 IP-CIDR,58.220.58.153/32,no-resolve
 IP-CIDR,58.220.59.2/32,no-resolve
 IP-CIDR,110.43.63.242/32,no-resolve
+IP-CIDR,111.205.195.120/32,no-resolve
+IP-CIDR,111.205.195.121/32,no-resolve
+IP-CIDR,111.205.195.122/32,no-resolve
+IP-CIDR,111.205.195.123/32,no-resolve
+IP-CIDR,111.205.195.124/32,no-resolve
+IP-CIDR,111.205.195.125/32,no-resolve
+IP-CIDR,114.247.175.210/32,no-resolve
+IP-CIDR,114.247.175.211/32,no-resolve
+IP-CIDR,114.247.175.212/32,no-resolve
 IP-CIDR,120.133.33.222/32,no-resolve

@@ -47,6 +47,9 @@ namespace toml
                 case "round-robin"_hash:
                     conf.Strategy = BalanceStrategy::RoundRobin;
                     break;
+                case "sticky-sessions"_hash:
+                    conf.Strategy = BalanceStrategy::StickySessions;
+                    break;
                 }
                 if(v.contains("persistent"))
                     conf.Persistent = find_or(v, "persistent", conf.Persistent.get());
@@ -84,6 +87,12 @@ namespace toml
                 throw serialization_error(format_error("Proxy Group must contains at least one of proxy match rule or provider!", v.location(), "here"), v.location());
             if(v.contains("disable-udp"))
                 conf.DisableUdp = find_or(v, "disable-udp", conf.DisableUdp.get());
+            conf.Icon = find_or<String>(v, "icon", "");
+            if(conf.Icon.empty())
+                conf.Icon = find_or<String>(v, "icon-url", "");
+            if(conf.Icon.empty())
+                conf.Icon = find_or<String>(v, "img-url", "");
+            conf.Icon = group_icon::normalize(conf.Icon);
             return conf;
         }
     };
@@ -206,6 +215,23 @@ namespace INIBinding
                 if(vArray.size() < 3)
                     continue;
 
+                // Extract an optional icon parameter (icon=, icon-url=, img-url= or !!ICON=)
+                // so that it is not mistaken for a proxy rule or health check parameter.
+                String icon;
+                for(auto iter = vArray.begin() + 2; iter != vArray.end();)
+                {
+                    String value;
+                    if(group_icon::parseToken(*iter, value))
+                    {
+                        icon = std::move(value);
+                        iter = vArray.erase(iter);
+                    }
+                    else
+                        ++iter;
+                }
+                if(vArray.size() < 3)
+                    continue;
+
                 conf.Name = vArray[0];
                 String type = vArray[1];
 
@@ -241,7 +267,27 @@ namespace INIBinding
                 {
                     if(rules_upper_bound < 5)
                         continue;
-                    rules_upper_bound -= 2;
+                    bool has_strategy = false;
+                    if(conf.Type == ProxyGroupType::LoadBalance && rules_upper_bound >= 6)
+                    {
+                        const String &maybeStrategy = vArray[rules_upper_bound - 1];
+                        switch(hash_(maybeStrategy))
+                        {
+                        case "consistent-hashing"_hash:
+                            conf.Strategy = BalanceStrategy::ConsistentHashing;
+                            has_strategy = true;
+                            break;
+                        case "round-robin"_hash:
+                            conf.Strategy = BalanceStrategy::RoundRobin;
+                            has_strategy = true;
+                            break;
+                        case "sticky-sessions"_hash:
+                            conf.Strategy = BalanceStrategy::StickySessions;
+                            has_strategy = true;
+                            break;
+                        }
+                    }
+                    rules_upper_bound -= (has_strategy ? 3U : 2U);
                     conf.Url = vArray[rules_upper_bound];
                     parseGroupTimes(vArray[rules_upper_bound + 1], &conf.Interval, &conf.Timeout, &conf.Tolerance);
                 }
@@ -257,6 +303,7 @@ namespace INIBinding
                     else
                         conf.Proxies.emplace_back(std::move(vArray[i]));
                 }
+                conf.Icon = std::move(icon);
                 confs.emplace_back(std::move(conf));
             }
             return confs;

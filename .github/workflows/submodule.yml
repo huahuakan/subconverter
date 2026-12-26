@@ -1,14 +1,10 @@
 name: Update submodule
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - '**'
-      - '!.github/**'
-      - '!base/sub-web/**'
   workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
 concurrency:
   group: ${{ github.ref }}-${{ github.workflow }}
   # 自动取消其他运行中的workflow
@@ -21,42 +17,41 @@ jobs:
       ui-version: ${{ steps.web.outputs.ui-ver }}
       rule-version: ${{ steps.rule.outputs.rule-ver }}
     env:
-      GIT_TOKEN: ${{secrets.ACTIONS_TOKEN}}
+      GIT_TOKEN: ${{secrets.GITHUB_TOKEN}}
     steps:
-      - name: Setup timezone
-        uses: szenius/set-timezone@v2.0
-        with:
-          timezoneLinux: 'Asia/Shanghai'
-      - uses: actions/checkout@v5
-        with:
-          submodules: 'true'
-          token: ${{env.GIT_TOKEN}}
+      - uses: actions/checkout@v7
       - name: Update sub-web
         run: |
           sudo rm -rf sub-web
           sudo rm -rf base/sub-web
-          git clone https://github.com/huahuakan/sub-web.git
-      - name: Update Rules
+          git clone https://github.com/${{ github.repository_owner }}/sub-web.git
+      - name: Update Rules & Config Files
         id: rule
         run: |
           sudo rm -rf base/rules/LM-Firefly
+          mkdir -p base/rules
           git clone https://github.com/LM-Firefly/Rules.git
           mv Rules base/rules/LM-Firefly
+          sudo cp -f base/rules/LM-Firefly/Subconverter-base/*.toml base/config/
           cd base/rules/LM-Firefly
           echo "rule-ver=$(git rev-parse --short HEAD)" >> $GITHUB_OUTPUT
+          sudo rm -rf .git .github .gitignore
+          sudo rm -rf Clash-RuleSet-Classical Clash-RuleSet-MRS Subconverter-base
+          sudo rm -rf "Special/qBittorrent Search Plugin"
+          sudo rm -f "Special/sources.list" readme.md
       - name: Check sub-web commit
         id: web
         run: |
           cd sub-web
           echo "ui-ver=$(git rev-parse --short HEAD)" >> $GITHUB_OUTPUT
       - name: Use Node.js
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
-          node-version: 'latest'
+          node-version: "latest"
       - name: Get dependencies and build
         run: |
           cd sub-web
-          npm install -g pnpm@latest-10
+          npm install -g pnpm@latest-12
           pnpm install
           pnpm run build
       - name: Clean up
@@ -68,12 +63,12 @@ jobs:
           cd $GITHUB_WORKSPACE
           sudo rm -rf sub-web
       - name: Update sub-web
-        uses: EndBug/add-and-commit@v9
+        uses: EndBug/add-and-commit@v11
         with:
           author_email: mail@example.com
           default_author: github_actions
-          message: 'Updated submodule sub-web to commit ${{ steps.web.outputs.ui-ver }} & Rules to commit ${{ steps.rule.outputs.rule-ver }} 🎉 '
-          add: '-A'
+          message: "Updated submodule sub-web to commit ${{ steps.web.outputs.ui-ver }} & Rules to commit ${{ steps.rule.outputs.rule-ver }} 🎉 "
+          add: "-A"
         env:
           token: ${{env.GIT_TOKEN}}
 
@@ -81,19 +76,15 @@ jobs:
     needs: prepare
     runs-on: ubuntu-latest
     env:
-      GIT_TOKEN: ${{secrets.ACTIONS_TOKEN}}
+      GIT_TOKEN: ${{secrets.GITHUB_TOKEN}}
     steps:
-      - name: Setup timezone
-        uses: szenius/set-timezone@v2.0
-        with:
-          timezoneLinux: 'Asia/Shanghai'
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           token: ${{env.GIT_TOKEN}}
       - name: Github CI
         if: ${{ github.ref == 'refs/heads/main' }}
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         with:
           github-token: ${{env.GIT_TOKEN}}
           script: |
@@ -105,7 +96,7 @@ jobs:
             });
       - name: Publish Docker
         if: ${{ github.ref == 'refs/heads/main' }}
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         with:
           github-token: ${{env.GIT_TOKEN}}
           script: |
@@ -120,20 +111,20 @@ jobs:
 #    needs: prepare
 #    runs-on: ubuntu-latest
 #    env:
-#      GIT_TOKEN: ${{secrets.ACTIONS_TOKEN}}
+#      GIT_TOKEN: ${{secrets.GITHUB_TOKEN}}
 #      UI-VERSION: ${{ needs.prepare.outputs.ui-version }}
 #    steps:
 #      - name: Setup timezone
 #        uses: szenius/set-timezone@v2.0
 #        with:
 #          timezoneLinux: "Asia/Shanghai"
-#      - uses: actions/checkout@v5
+#      - uses: actions/checkout@v7
 #        with:
 #          fetch-depth: 0
 #          token: ${{env.GIT_TOKEN}}
 #      - name: Build CHANGELOG
 #        id: build_changelog
-#        uses: mikepenz/release-changelog-builder-action@v5
+#        uses: mikepenz/release-changelog-builder-action@v6.0.0
 #        with:
 #          configurationJson: |
 #            {
@@ -186,12 +177,12 @@ jobs:
 #      - name: Insert Changelog
 #        run: |
 #          echo "${{steps.build_changelog.outputs.changelog}}" >> $GITHUB_WORKSPACE/CHANGELOG.md
-#      - uses: actions/checkout@v5
+#      - uses: actions/checkout@v7
 #        with:
 #          fetch-depth: 0
 #          token: ${{env.GIT_TOKEN}}
 #      - name: Insert Changelog
-#        uses: EndBug/add-and-commit@v9
+#        uses: EndBug/add-and-commit@v11
 #        with:
 #          author_email: mail@example.com
 #          default_author: github_actions
@@ -203,13 +194,13 @@ jobs:
 #    needs: prepare
 #    runs-on: ubuntu-latest
 #    env:
-#      GIT_TOKEN: ${{secrets.ACTIONS_TOKEN}}
+#      GIT_TOKEN: ${{secrets.GITHUB_TOKEN}}
 #    steps:
 #      - name: Setup timezone
 #        uses: szenius/set-timezone@v2.0
 #        with:
 #          timezoneLinux: "Asia/Shanghai"
-#      - uses: actions/checkout@v5
+#      - uses: actions/checkout@v7
 #        with:
 #          fetch-depth: 0
 #          token: ${{env.GIT_TOKEN}}
@@ -226,14 +217,14 @@ jobs:
 #    needs: prepare
 #    runs-on: ubuntu-latest
 #    env:
-#      GIT_TOKEN: ${{secrets.ACTIONS_TOKEN}}
+#      GIT_TOKEN: ${{secrets.GITHUB_TOKEN}}
 #      VER: ${{ needs.prepare.outputs.ver }}
 #    steps:
 #      - name: Setup timezone
 #        uses: szenius/set-timezone@v2.0
 #        with:
 #          timezoneLinux: "Asia/Shanghai"
-#      - uses: actions/checkout@v5
+#      - uses: actions/checkout@v7
 #        with:
 #          fetch-depth: 0
 #          token: ${{env.GIT_TOKEN}}
