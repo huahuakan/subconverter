@@ -6,7 +6,7 @@ ARG ALPINE_VERSION=latest
 FROM alpine:${ALPINE_VERSION} AS builder
 
 ARG THREADS="4"
-ARG REPO_URL="https://github.com/henghengkan/subconverter"
+ARG REPO_URL="https://github.com/huahuakan/subconverter"
 ARG VERSION=""
 ARG SHA=""
 
